@@ -1,0 +1,41 @@
+"""Starter mínimo: partícula sobreamortiguada en 2D.
+
+NO es todavía un simulador de vórtices. Sirve para validar el integrador antes
+de añadir interacción vórtice-vórtice y pinning específicos.
+"""
+import math
+import numpy as np
+from matplotlib import pyplot as plt
+
+eta = 1.0
+dt = 1e-3
+steps = 10_000
+
+r = np.array([0.0, 0.0], dtype=float)
+drive = np.array([0.2, 0.0])
+
+trajectory = np.empty((steps, 2))
+
+for i in range(steps):
+    # En dinámica sobreamortiguada: eta * v = F_total
+    F_total = drive
+    v = F_total / eta
+    r = r + v * dt
+    trajectory[i] = r
+
+# Test físico: sin otras fuerzas, x(t) debe ser lineal y v = drive/eta.
+measured_vx = (trajectory[-1, 0] - trajectory[0, 0]) / ((steps-1)*dt)
+
+
+print("vx esperado:", drive[0]/eta)
+print("vx medido:  ", measured_vx)
+
+t = np.array(range(int(dt*steps))); 
+x = np.zeros(len(t)); 
+for i in range(len(t)):
+    x_0 = 0; 
+    t_0 = 0; 
+    x[i] = x_0 + (drive[0]/eta)*(i-t_0); 
+    
+plt.plot(t,x)
+    
