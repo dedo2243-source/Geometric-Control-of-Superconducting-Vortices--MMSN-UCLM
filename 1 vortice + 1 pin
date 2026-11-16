@@ -1,0 +1,227 @@
+"""Un vortice en UN centro de anclaje: el umbral de depinning es analitico.
+
+El pozo es parabolico truncado: F_pin = -kp*d si |d|<rp, y 0 fuera.
+Por tanto la fuerza maxima que puede ejercer el pozo es exactamente
+
+    F_dep = kp * rp
+
+Con kp=1.0 y rp=0.2  ->  F_dep = 0.2 EXACTO.
+Los tres drives elegidos (0.05, 0.15, 0.30) lo rodean a proposito:
+los dos primeros quedan anclados, el tercero escapa.
+
+Si vuestro umbral numerico no sale 0.2, el integrador o el pozo estan mal.
+"""
+import time
+import numpy as np
+import matplotlib.pyplot as plt
+
+eta=1.0
+dt=5e-3
+steps=20000
+pin_center=np.array([3.0,1.0])
+rp=1.2
+kp=2.0
+
+
+def pin_force(r):
+    d=r-pin_center
+    dist=np.linalg.norm(d)
+    return -kp*d if dist<rp else np.zeros(2)
+
+def simulate(Fdrive):
+    r=np.array([0.05,0.0])
+    traj=[]
+    for _ in range(steps):
+        F=pin_force(r)+np.array([Fdrive,0.0])
+        r=r+(F/eta)*dt
+        traj.append(r.copy())
+    return np.asarray(traj)
+
+
+#Depinning de un vortice en un pin
+
+#for F in [0.05,0.15,0.30]:
+#    tr=simulate(F)
+#    plt.plot(tr[:,0],tr[:,1],label=f'F={F}')
+#plt.gca().set_aspect('equal')
+#plt.legend(); plt.xlabel('x');plt.ylabel('y');plt.grid(True);plt.show()
+
+#x(t)
+#for F in [0.05, 0.15, 0.30]:
+#    tr = simulate(F)
+#    t = np.arange(len(tr))*dt
+#    plt.plot(t, tr[:,0], label=f'F_D={F}')
+#
+#plt.axhline(rp, linestyle='--', label='Borde del pin')
+#plt.xlabel('t')
+#plt.ylabel('x(t)')
+#plt.legend()
+#plt.grid()
+#plt.show()
+
+#<v_x>(F_D)
+#F_values = np.linspace(0.0, 0.4, 401)
+#vx_mean = []
+
+#for F in F_values:
+#    tr = simulate(F)
+
+    # velocidad entre pasos
+#    vx = np.diff(tr[:,0]) / dt
+
+    # media en el último 20 % de la simulación
+#    inicio = int(0.8 * len(vx))
+#    vx_mean.append(np.mean(vx[inicio:]))
+
+#vplt.plot(F_values, vx_mean)
+#plt.axvline(kp*rp, linestyle='--', label=r'$F_{dep}=k_pr_p$')
+
+#plt.xlabel(r'$F_D$')
+#plt.ylabel(r'$\langle v_x\rangle$')
+#plt.legend()
+#plt.grid()
+#plt.show()
+
+
+# --- TEST OBLIGATORIO: localizar el umbral numericamente ---
+
+#F = np.linspace(0.0, 0.4, 401)
+#escapa = np.array([simulate(f)[-1, 0] > 5 * rp for f in F])
+#F_dep_num = F[escapa].min() if escapa.any() else np.nan
+#print(f"F_dep analitico = {kp*rp:.4f}")
+#print(f"F_dep numerico  = {F_dep_num:.4f}")
+#assert abs(F_dep_num - kp*rp) < 0.01, "umbral incorrecto: revisad pin_force o dt"
+#print("OK")
+
+#Estado final frente a F_D
+#F_values = np.linspace(0.0, 0.4, 401)
+#x_final = np.array([simulate(F)[-1,0] for F in F_values])
+
+#plt.plot(F_values, x_final)
+
+#plt.axvline(kp*rp, linestyle='--',
+#            label=r'$F_{dep}=k_pr_p$')
+
+#plt.xlabel(r'$F_D$')
+#plt.ylabel(r'$x_{\mathrm{final}}$')
+#plt.legend()
+#plt.grid()
+#plt.show()
+
+
+Fmag =1
+def simulate_depinning(Fmag):
+
+    # El vórtice empieza en el centro del pin
+    r = pin_center.copy()
+
+    # Dirección del drive: la misma dirección (1, 0.1)
+    direccion = np.array([1.0, 0.1])
+    direccion = direccion / np.linalg.norm(direccion)
+
+    # Fmag es ahora el MODULO del drive
+    Fdrive = Fmag * direccion
+
+    traj = []
+
+    for _ in range(steps):
+
+        F = pin_force(r) + Fdrive
+        r = r + (F / eta) * dt
+
+        traj.append(r.copy())
+
+    return np.asarray(traj)
+
+
+# --- TEST DE DEPINNING (Para un drive en varias direcciones, y puntos a elegir)---
+
+#F = np.linspace(0.0, 3.0, 3001)
+#escapa = []
+#for f in F:
+#    tr = simulate_depinning(f)
+#    r_final = tr[-1]
+#    distancia_final = np.linalg.norm(r_final - pin_center)
+#    escapa.append(distancia_final > 5 * rp)
+#escapa = np.array(escapa)
+#F_dep_num = F[escapa].min() if escapa.any() else np.nan
+#print(f"F_dep analitico = {kp*rp:.4f}")
+#print(f"F_dep numerico  = {F_dep_num:.4f}")
+#assert abs(F_dep_num - kp*rp) < 0.01, \
+#    "umbral incorrecto: revisad pin_force o dt"
+#
+#print("OK")
+
+#Para medir tiempos reales que tardan las simulaciones
+#inicio = time.perf_counter()
+
+# --- aquí va la simulación ---
+#tr = simulate(Fdrive)
+
+#fin = time.perf_counter()
+
+#print(f"Tiempo de ejecución: {fin - inicio:.6f} s")
+
+
+
+#También 
+#tiempo = fin - inicio
+
+#if tiempo < 60:
+#    print(f"Tiempo de ejecución: {tiempo:.2f} s")
+#else:
+#    print(f"Tiempo de ejecución: {tiempo/60:.2f} min")
+
+
+# EJERCICIO: cambiad el pozo truncado por uno suave (gaussiano) y comprobad
+# que el umbral ya NO es kp*rp. Deducid la nueva expresion.
+
+def pin_force_gauss(r):
+    d = r - pin_center
+    dist = np.linalg.norm(d)
+
+    Fpin = -kp * d * np.exp(-dist**2 / (2 * rp**2))
+
+    return Fpin
+
+def simulate_depinning_gauss(Fmag):
+
+    # El vórtice empieza en el centro del pin
+    r = pin_center.copy()
+
+    # Dirección del drive: la misma dirección (1, 0.1)
+    direccion = np.array([1.0, 0.1])
+    direccion = direccion / np.linalg.norm(direccion)
+
+    # Fmag es ahora el MODULO del drive
+    Fdrive = Fmag * direccion
+
+    traj = []
+
+    for _ in range(steps):
+
+        F = pin_force_gauss(r) + Fdrive
+        r = r + (F / eta) * dt
+
+        traj.append(r.copy())
+
+    return np.asarray(traj)
+
+
+
+F = np.linspace(0.0, 3.0, 3001)
+F_dep_analitico_gauss = kp * rp / np.sqrt(np.e); 
+
+escapa = []
+for f in F:
+    tr = simulate_depinning(f)
+    r_final = tr[-1]
+    distancia_final = np.linalg.norm(r_final - pin_center)
+    escapa.append(distancia_final > 5 * rp)
+escapa = np.array(escapa)
+F_dep_num = F[escapa].min() if escapa.any() else np.nan
+print(f"F_dep analitico con pozo gaussiano = {F_dep_analitico_gauss:.4f}")
+print(f"F_dep numerico  = {F_dep_num:.4f}")
+assert abs(F_dep_num - F_dep_analitico_gauss) < 0.01, \
+    "umbral incorrecto: revisad pin_force o dt"
+print("OK")
