@@ -139,3 +139,36 @@ plt.legend()
 plt.gca().set_aspect('equal')
 
 plt.show()
+
+#Para la evolucion temporal de x e y por separado 
+t = np.arange(len(historia)) * dt
+plt.figure(figsize=(9,6))
+
+for i in range(4):
+
+    # x(t): línea continua
+    plt.plot(
+        t,
+        historia[:,i,0],
+        color=f'C{i}',
+        linestyle='-',
+        label=f'x{ i+1 }(t)'
+    )
+
+    # y(t): línea discontinua
+    plt.plot(
+        t,
+        historia[:,i,1],
+        color=f'C{i}',
+        linestyle='--',
+        label=f'y{ i+1 }(t)'
+    )
+
+plt.xlabel('t')
+plt.ylabel('Posición')
+plt.title(f'Evolución temporal para $F_D={Fd_grafica}$')
+
+plt.grid()
+plt.legend()
+
+plt.show()
