@@ -1,0 +1,141 @@
+"""Esqueleto de barrido de drive. Debéis conectar vuestro integrador validado."""
+
+import numpy as np
+from scipy.special import k1
+from matplotlib import pyplot as plt
+
+eta=1.0
+dt=2e-3
+cutoff=6.0
+
+def vv_forces(r):
+    n=len(r)
+    F=np.zeros_like(r)
+    for i in range(n):
+        for j in range(i+1,n):
+            d=r[i]-r[j]
+            dist=np.linalg.norm(d)
+            if dist<1e-6 or dist>cutoff:
+                continue
+            fij=k1(dist)*d/dist
+            F[i]+=fij
+            F[j]-=fij
+    return F
+
+# cuatro vórtices ligeramente perturbados
+r0=np.array([[-1.,-1.],[1.,-1.],[-1.,1.],[1.,1.]])+0.05*np.random.default_rng(1).normal(size=(4,2))
+
+#Primero relajamos la muestra 
+r_relajada = r0.copy()
+
+steps_relax = 5000
+
+
+#Aquí como en el modelo Euleriano
+for _ in range(steps_relax):
+
+    F = vv_forces(r_relajada)
+
+    v = F / eta
+
+    r_relajada += v * dt
+
+Drives=np.linspace(0,1,11)  # primero pocos puntos
+results=[]
+trayectorias = {}; 
+
+for Fd in Drives:
+    Fmag = 1
+    direction = [1,0]
+    r = r_relajada.copy()
+    #Fdrive = np.array([Fd, 0.0]) # Para en caso de tener el unidimensional
+    Fdrive = Fmag*np.array([direction])
+
+    # Guardamos la configuración inicial
+    historia = [r.copy()]
+
+    # -------------------------
+    # TRANSITORIO
+    # -------------------------
+
+    steps_transitorio = 2000
+
+    for _ in range(steps_transitorio):
+
+        F = vv_forces(r) + Fdrive
+        v = F / eta
+        r += v * dt
+
+        historia.append(r.copy())
+
+
+    # -------------------------
+    # MEDIDA
+    # -------------------------
+
+    vx_samples = []
+    steps_medida = 5000
+
+    for _ in range(steps_medida):
+
+        F = vv_forces(r) + Fdrive
+        v = F / eta
+        r += v * dt
+
+        historia.append(r.copy())
+
+        vx_samples.append(np.mean(v[:,0]))
+
+
+    vx_mean = np.mean(vx_samples)
+
+    results.append((Fd, vx_mean))
+
+    # Guardamos toda la trayectoria para este drive
+    trayectorias[Fd] = np.asarray(historia)
+        
+print(results)
+
+#Primero elegimos el drive que vamos a visualizar
+Fd_grafica = 0.5
+historia = trayectorias[Fd_grafica]
+
+#Trayectoria en plano XY
+plt.figure(figsize=(7,7))
+
+for i in range(4):
+
+    # Trayectoria completa
+    plt.plot(
+        historia[:,i,0],
+        historia[:,i,1],
+        '--',
+        color=f'C{i}',
+        label=f'Vórtice {i+1}'
+    )
+
+    # Posición inicial
+    plt.scatter(
+        historia[0,i,0],
+        historia[0,i,1],
+        color=f'C{i}',
+        marker='o'
+    )
+
+    # Posición final
+    plt.scatter(
+        historia[-1,i,0],
+        historia[-1,i,1],
+        color=f'C{i}',
+        marker='x'
+    )
+
+plt.xlabel('x')
+plt.ylabel('y')
+plt.title(f'Trayectorias para $F_D={Fd_grafica}$')
+
+plt.grid()
+plt.legend()
+plt.gca().set_aspect('equal')
+
+plt.show()
