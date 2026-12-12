@@ -208,6 +208,53 @@ En el sistema grande guardábamos una trayectoria completa para cada valor del d
 
 Para las medidas solo necesitamos el estado actual y la media de velocidad. Así que ahora conservamos historia completa únicamente para el `Fd` que luego queremos representar.
 
+### Condiciones periódicas de contorno (PBC)
+
+Una de las cosas que nos dio bastante guerra cuando empezamos a meter muchos vórtices fue un problema bastante tonto de ver una vez sabes que está ahí: **los vórtices se podían salir de la muestra**.
+
+En las primeras versiones simplemente actualizábamos la posición con Euler,
+
+```python
+r += v * dt
+```
+
+pero no había ninguna condición de contorno. El resultado era que, cuando aplicábamos un drive durante suficiente tiempo, algunos vórtices acababan fuera de la región donde estaban definidos los centros de pinning.
+
+Para visualizar trayectorias podía pasar desapercibido al principio, pero para estudiar cosas como `Nv/Np`, matching o comparar paisajes de pinning es un problema serio: si empiezas con 144 vórtices pero varios se van de la muestra, la densidad que crees estar estudiando deja de ser realmente la que tienes.
+
+La solución que usamos fue introducir **condiciones periódicas de contorno (PBC)**. La idea es sencilla: nuestra caja de tamaño `L x L` se interpreta como una celda que se repite periódicamente. Si un vórtice sale por la derecha, vuelve a entrar por la izquierda; si sale por arriba, reaparece por abajo.
+
+Para mantener las posiciones dentro de la celda usamos:
+
+```python
+def aplicar_pbc(r):
+    return r % L
+```
+
+Después de cada paso de Euler hacemos:
+
+```python
+r += v * dt
+r = aplicar_pbc(r)
+```
+
+Pero envolver solamente las posiciones no basta. También hay que calcular correctamente las distancias cerca de los bordes. Por ejemplo, un vórtice en `x = 9.9` y otro en `x = 0.1` no deberían verse separados una distancia `9.8`, sino solamente `0.2`.
+
+Para eso usamos la convención de **minimum image**:
+
+```python
+def minimum_image(d):
+    return d - L * np.rint(d / L)
+```
+
+y calculamos así tanto la interacción vórtice–vórtice como la distancia entre un vórtice y un pin.
+
+Esto nos arregló una de las limitaciones más claras que tenían las primeras simulaciones colectivas y, sobre todo, hizo que los barridos de densidad y filling fraction tuviesen mucho más sentido físico.
+
+Un detalle extra: al representar trayectorias con PBC, un vórtice puede pasar de `x ≈ 10` a `x ≈ 0` de un paso al siguiente. Si se dibujan esos puntos directamente, Matplotlib mete una línea atravesando toda la caja que en realidad no existe. Por eso en las figuras `xy` cortamos únicamente la línea en esos cruces, y para `x(t)` e `y(t)` reconstruimos una trayectoria continua.
+
+No cambia la física del integrador ni las fuerzas que ya teníamos; simplemente dejamos de tener una muestra con vórtices que se nos iban de excursión y no volvían.
+
 ---
 
 ## Una limitación importante que NO hemos escondido
