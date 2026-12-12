@@ -309,3 +309,275 @@ La idea es no buscar “un mínimo bonito” a la fuerza. Si aparece matching, g
 Este código ha ido creciendo con el proyecto: primero una partícula, luego dos vórtices, luego pinning, luego drive, luego sistemas colectivos y, finalmente, geometrías distintas. Hay comentarios que son deliberadamente algo informales porque nos ayudan a recordar **por qué** hicimos cada prueba, no solo qué hace cada línea.
 
 Si algo hemos aprendido con esto es que una simulación puede generar una gráfica perfectamente convincente mientras el código está midiendo otra cosa. Así que la filosofía del repositorio es bastante simple: **primero comprobar lo sencillo, luego complicarlo**.
+
+## R4 exploratorio: filling, drive y geometría
+
+Después de tener funcionando la dinámica colectiva básica, quisimos separar bien la pregunta de R4 de la de R2.
+
+R2 responde principalmente a:
+
+> ¿qué pasa cuando aumento el drive en un paisaje de pinning dado?
+
+En R4 queríamos ir un poco más allá:
+
+> **¿cómo cambia la eficacia del pinning cuando varían a la vez la densidad de vórtices y la geometría del paisaje?**
+
+Para medir la densidad usamos la fracción de llenado
+
+\[
+f=\frac{N_v}{N_p}.
+\]
+
+La interpretación es bastante directa:
+
+- \(f<1\): hay más centros de pinning que vórtices;
+- \(f\approx1\): tenemos aproximadamente un vórtice por pin;
+- \(f>1\): empiezan a ser inevitables configuraciones intersticiales y una mayor competencia entre vórtices.
+
+La zona alrededor de \(f=1\) nos interesaba especialmente porque ahí pueden aparecer efectos de **matching o conmensurabilidad** entre la red de vórtices y el paisaje de anclaje.
+
+---
+
+### El primer intento: demasiado simple
+
+La primera versión de R4 era básicamente una curva de
+
+\[
+\langle v_\parallel\rangle
+\quad \text{frente a} \quad
+N_v/N_p
+\]
+
+para un único valor de drive.
+
+Visualmente estaba bien, pero nos dimos cuenta de que científicamente se quedaba bastante corta.
+
+Si aparece un mínimo cerca de \(f=1\), con una única curva no sabemos si:
+
+- es matching de verdad;
+- depende del drive elegido;
+- es una peculiaridad de una realización aleatoria concreta;
+- o directamente es un transitorio que todavía no ha desaparecido.
+
+Así que decidimos no intentar sacar una conclusión fuerte de una gráfica que todavía no la soportaba.
+
+---
+
+### Primer problema serio: los vórtices se escapaban
+
+En las simulaciones colectivas originales no teníamos condiciones periódicas de contorno.
+
+Eso significaba que, con suficiente tiempo y drive, algunos vórtices podían abandonar la región \(L\times L\) donde estaban los pins.
+
+Para R2 podía pasar algo más desapercibido, pero para R4 era bastante grave.
+
+Si decimos que estamos estudiando
+
+\[
+\frac{N_v}{N_p}=1
+\]
+
+pero durante la simulación varios vórtices se van de la muestra, la filling fraction efectiva deja de ser la que creemos estar estudiando.
+
+La solución fue introducir **condiciones periódicas de contorno (PBC)**:
+
+```python
+def aplicar_pbc(r):
+    return r % L
+```
+
+y calcular las distancias usando la imagen periódica más cercana:
+
+```python
+def minimum_image(d):
+    return d - L * np.rint(d / L)
+```
+
+De esta forma, salir por un borde equivale a entrar por el opuesto y el número de vórtices dentro de la celda se mantiene constante.
+
+Esto fue imprescindible antes de tomarnos en serio cualquier resultado de matching.
+
+---
+
+### Segundo problema: simulábamos demasiado poco tiempo
+
+Otro fallo que nos engañó durante un rato fue usar ventanas de transitorio y medida demasiado cortas.
+
+En algunos barridos aparecían mínimos y diferencias entre paisajes bastante llamativos, pero al dejar evolucionar más tiempo al sistema esas diferencias cambiaban o incluso desaparecían.
+
+En resumen: estábamos viendo en parte **el camino hacia el estado estacionario**, no necesariamente el estado estacionario.
+
+Por eso en el exploratorio final usamos:
+
+```python
+steps_relax = 3000
+steps_transitorio = 2500
+steps_medida = 5000
+```
+
+La idea es:
+
+1. relajar primero sin drive;
+2. aplicar \(F_D\);
+3. dejar que el sistema se adapte;
+4. y solo después empezar a medir.
+
+Una gráfica bonita sacada demasiado pronto sigue siendo una gráfica bonita, pero no necesariamente física.
+
+---
+
+### Barrido final
+
+El exploratorio final estudia simultáneamente:
+
+- **filling fraction** \(N_v/N_p\);
+- **drive** \(F_D\);
+- **geometría del paisaje**.
+
+Usamos siempre:
+
+```text
+Np = 36
+L = 10
+kp = 1
+rp = 0.35
+eta = 1
+```
+
+de manera que la comparación entre paisajes sea lo más limpia posible.
+
+Los paisajes estudiados son:
+
+- aleatorio;
+- periódico;
+- conforme.
+
+La red conforme es la misma que usamos en `patrones_de_anclaje.py`, obtenida mediante la transformación
+
+\[
+w=\frac{e^{\alpha z}}{\alpha}.
+\]
+
+---
+
+### No usamos una única realización aleatoria
+
+Otra cosa que quisimos evitar fue concluir algo comparando el periódico con **una única red aleatoria**.
+
+Una distribución random puede tener casualmente una región muy densa, un hueco grande o una configuración especialmente favorable.
+
+Por eso usamos tres semillas:
+
+```python
+semillas_random = [3, 17, 41]
+```
+
+y para el paisaje aleatorio representamos la media y su dispersión.
+
+No es todavía un estudio estadístico gigantesco, pero al menos nos permite distinguir mejor entre una tendencia geométrica y una casualidad de una semilla.
+
+---
+
+### Qué fillings estudiamos
+
+Para el mapa dinámico usamos una malla relativamente compacta:
+
+```python
+fill_map_obj = [
+    0.25, 0.50, 2/3, 0.80,
+    1.00, 1.20, 1.50, 1.75, 2.00
+]
+```
+
+Pero alrededor de \(f=1\) queríamos mirar con más detalle, así que añadimos:
+
+```python
+fill_match_obj = [
+    0.25, 1/3, 0.50, 2/3,
+    0.80, 0.90, 1.00, 1.10,
+    1.20, 4/3, 1.50, 1.75, 2.00
+]
+```
+
+Esto nos permite buscar matching sin asumir de antemano que tenga que aparecer exactamente en \(f=1\).
+
+---
+
+### Y tampoco usamos un único drive
+
+Una de las cosas más importantes que salió del exploratorio es que el matching no puede analizarse independientemente del drive.
+
+Para el mapa usamos:
+
+```python
+drives_map = [0.00, 0.12, 0.20, 0.28, 0.36, 0.46, 0.70]
+```
+
+y miramos con más detalle dos cortes:
+
+```python
+drives_match = [0.12, 0.28]
+```
+
+El primero representa un régimen donde el pinning todavía tiene mucho peso.
+
+El segundo está más cerca de una situación donde el drive empieza a dominar claramente la dinámica.
+
+---
+
+### El cálculo empezó a hacerse eterno otra vez
+
+Cuando intentamos hacer el barrido completo de forma directa reapareció un viejo conocido del proyecto: **los tiempos de ejecución absurdos**.
+
+R4 implica repetir muchas veces:
+
+- interacción vórtice–vórtice;
+- interacción vórtice–pin;
+- relajación;
+- transitorio;
+- medida;
+- varios fillings;
+- varios drives;
+- varios paisajes;
+- varias semillas.
+
+La función \(K_1(r)\) acababa evaluándose millones de veces.
+
+En vez de cambiar el modelo, hicimos un apaño numérico bastante limpio: tabulamos \(K_1\) una sola vez,
+
+```python
+r_tabla = np.linspace(rmin_tabla, cutoff, 30000)
+k1_tabla = k1(r_tabla)
+```
+
+y durante la simulación interpolamos entre esos valores.
+
+Además usamos `numba` para compilar las partes más pesadas.
+
+En pruebas frente a `scipy.special.k1`, el error introducido por la interpolación era muy pequeño comparado con las diferencias físicas que estábamos estudiando, mientras que el ahorro de tiempo era enorme.
+
+Es decir: no cambiamos la interacción,
+
+\[
+F^{vv}\propto K_1(r),
+\]
+
+simplemente dejamos de pedirle a SciPy millones de veces el mismo tipo de cálculo.
+
+---
+
+### También evitamos repetir simulaciones tontamente
+
+Otra pequeña optimización fue no calcular una malla gigantesca completa si luego no la íbamos a usar.
+
+Para el mapa usamos nueve fillings y siete drives.
+
+Para estudiar matching añadimos algunos fillings extra cerca de \(f=1\), pero solo para dos valores de drive.
+
+Además, si un punto ya se había calculado para el mapa, se reutiliza en el corte de matching.
+
+No parece gran cosa, pero después de varios miles de pasos por punto se nota bastante.
+
+---
+
+### Qué medimos
