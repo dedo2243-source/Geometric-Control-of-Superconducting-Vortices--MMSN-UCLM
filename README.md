@@ -27,6 +27,7 @@ Esa distinción es prácticamente el hilo conductor de todo el trabajo.
 │   ├── Interaccion total Alpha.py
 │   ├── Interaccion total Alpha PBC.py
 │   ├── patrones_de_anclaje.py
+│   ├── D_Nearest.py
 │   ├── R4_exploratorio_POSTER.py
 │   └── README.md
 │
@@ -119,6 +120,8 @@ f=\frac{N_v}{N_p}
 
 como filling fraction y hacemos barridos en filling y drive.
 
+Antes de estudiar la movilidad, caracterizamos la geometría de los paisajes con [D_Nearest.py](./Parte%20MD/D_Nearest.py). El código compara las redes aleatoria, periódica y conforme con el mismo número de centros de pinning y la misma área, coloreando cada centro según la distancia a su vecino más próximo, $d_{\mathrm{nearest}}$. Esta magnitud permite visualizar las diferencias de escala local y el gradiente de densidad de la red conforme, complementando el estudio dinámico de R4.
+
 Esta parte fue también donde más tuvimos que revisar el código antes de creernos las gráficas. Primero los vórtices podían abandonar la muestra; después vimos que algunas aparentes firmas de matching eran sensibles al tiempo de transitorio; y el barrido completo empezó a tardar una barbaridad.
 
 La versión final del exploratorio incorpora:
@@ -132,7 +135,7 @@ La versión final del exploratorio incorpora:
 - ventanas de relajación y medida más largas;
 - aceleración del cálculo de `K1` para que el barrido sea viable.
 
-El script principal es [R4_exploratorio_POSTER.py](./Parte%20MD/R4_exploratorio_POSTER.py) y toda la historia de qué falló, qué corregimos y por qué está recogida en el [README de MD](./Parte%20MD/README.md#r4-exploratorio-filling-drive-y-geometría).
+El script principal es [R4_exploratorio_POSTER.py](./Parte%20MD/R4_exploratorio_POSTER.py) y toda la historia de qué falló, qué corregimos y por qué está recogida en el [README de MD](./Parte%20MD/README.md#r4--filling-drive-y-matching).
 
 La conclusión que intentamos mantener durante todo el trabajo es sencilla: **no forzar matching porque “debería estar ahí”**. Si aparece, tiene que sobrevivir a transitorios razonables, distintas realizaciones y cambios de drive.
 
@@ -208,7 +211,7 @@ Si quieres entender el repositorio en el mismo orden en el que lo fuimos entendi
 1. [Parte MD](./Parte%20MD/README.md) → partícula libre, dos vórtices y pinning elemental.
 2. Sigue con la dinámica colectiva y los paisajes dentro de la misma carpeta.
 3. [Parte pyTDGL](./Parte%20pyTDGL/README.md) → corriente, parámetro de orden y nucleación.
-4. [R4_exploratorio_POSTER.py](./Parte%20MD/R4_exploratorio_POSTER.py) → filling × drive × geometría.
+4. [D_Nearest.py](./Parte%20MD/D_Nearest.py) → caracterización geométrica de los paisajes; [R4_exploratorio_POSTER.py](./Parte%20MD/R4_exploratorio_POSTER.py) → filling × drive × geometría.
 
 Si solo quieres saber qué hace cada mitad del proyecto: **MD = movimiento de vórtices existentes; pyTDGL = estado superconductor y nucleación**.
 
