@@ -33,6 +33,7 @@ Parte MD/
 ├── Interaccion total Alpha.py
 ├── Interaccion total Alpha PBC.py
 ├── patrones_de_anclaje.py
+├── D_Nearest.py
 ├── R4_exploratorio_POSTER.py
 ├── requirements.txt
 └── README.md
@@ -293,6 +294,34 @@ porque antes importar las funciones desde otro script también abría gráficas 
 
 # R4 · Filling, drive y matching
 
+## `D_Nearest.py` · Caracterización geométrica de los paisajes
+
+Este código complementa el exploratorio de R4 comparando la distribución espacial de los centros de pinning antes de estudiar la dinámica de los vórtices. Genera tres paisajes —aleatorio, periódico y conforme— con 36 centros en una región cuadrada de lado 10 (en unidades reducidas).
+
+Para cada centro de pinning $i$ calcula la distancia euclídea al vecino más próximo:
+
+$$
+d_{\mathrm{nearest}}(i)=\min_{j\ne i}\left\lVert\mathbf r_i-\mathbf r_j\right\rVert.
+$$
+
+Cada centro se representa con un color según su distancia, utilizando una escala común para los tres paisajes:
+
+- **Aleatorio:** separaciones locales variables, sin orden espacial regular.
+- **Periódico:** una escala de separación característica asociada a la regularidad de la red.
+- **Conforme:** distintas escalas de separación y un gradiente espacial de densidad, a partir de una red triangular transformada.
+
+Valores menores de $d_{\mathrm{nearest}}$ indican centros más próximos entre sí. Esta magnitud es un indicador geométrico local, no una medida directa de la densidad ni de la eficacia del pinning. El cálculo utiliza distancias euclídeas en la muestra representada, sin aplicar las PBC del exploratorio dinámico.
+
+Para generar las figuras, desde `Parte MD/`:
+
+```bash
+python D_Nearest.py
+```
+
+El script necesita NumPy y Matplotlib y guarda `R4_paisajes_dnearest.pdf` y `R4_paisajes_dnearest.png` junto al propio código. Esta comparación permite interpretar por qué una red periódica puede favorecer condiciones concretas de matching, mientras que la red conforme introduce escalas geométricas que podrían favorecer el anclaje en un intervalo más amplio de campos. La respuesta dinámica se comprueba por separado con el exploratorio.
+
+---
+
 ## `R4_exploratorio_POSTER.py`
 
 R4 nació porque una única curva de movilidad frente a filling se nos quedó corta.
@@ -512,7 +541,8 @@ Si quieres seguir el mismo recorrido que nosotros:
 7. [`Interaccion total Alpha.py`](./Interaccion%20total%20Alpha.py)
 8. [`Interaccion total Alpha PBC.py`](./Interaccion%20total%20Alpha%20PBC.py)
 9. [`patrones_de_anclaje.py`](./patrones_de_anclaje.py)
-10. [`R4_exploratorio_POSTER.py`](./R4_exploratorio_POSTER.py)
+10. [`D_Nearest.py`](./D_Nearest.py) → caracterización geométrica de los paisajes.
+11. [`R4_exploratorio_POSTER.py`](./R4_exploratorio_POSTER.py)
 
 Si solo quieres ir al resultado final de R4, puedes saltar directamente al último, pero el resto explica bastante bien de dónde sale cada ingrediente.
 
